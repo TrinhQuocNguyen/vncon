@@ -14,7 +14,8 @@ from templates import get_hero_html, REGISTER_TITLE_HTML, FOOTER_HTML
 from logic     import (
     render_cards, build_count_html,
     build_pagination_html,
-    do_filter_first_page, do_prev_page, do_next_page, do_reset, do_register, do_add_conference, do_reset_add_form,
+    do_filter_first_page, do_prev_page, do_next_page, do_reset, do_register, do_add_conference,
+    do_reset_add_form, do_autofill_add_form,
     show_detail, go_back, preload_detail_cache,
 )
 
@@ -269,6 +270,12 @@ with gr.Blocks(**_blocks_kwargs) as demo:
                 '<p style="color:#FFD700;font-weight:700;font-size:0.95rem;margin:0 0 14px;">'
                 "🔎 Bộ lọc tìm kiếm hội thảo</p>"
             )
+            with gr.Row():
+                search_input = gr.Textbox(
+                    label="🔍 Tìm kiếm theo tên",
+                    placeholder="Nhập từ khóa tìm hội thảo...",
+                    elem_classes="dark-input",
+                )
             with gr.Row():
                 linh_vuc_dd = gr.Dropdown(
                     choices=["Tất cả"] + LINH_VUC_LIST,
@@ -536,6 +543,7 @@ with gr.Blocks(**_blocks_kwargs) as demo:
             with gr.Row():
                 add_submit_btn = gr.Button("💾 Lưu hội thảo", elem_classes="btn-register")
                 add_new_conf_btn = gr.Button("➕ Thêm hội thảo mới", elem_classes="btn-search")
+                add_autofill_btn = gr.Button("⚡ Auto fill test", elem_classes="btn-reset")
             add_result = gr.Textbox(
                 label="",
                 lines=4,
@@ -574,7 +582,7 @@ with gr.Blocks(**_blocks_kwargs) as demo:
     _filter_inputs = [
         linh_vuc_dd, cap_dd, hinh_thuc_dd,
         chi_tinh_diem_cb, deadline_soon_cb,
-        month_nav, page_size_dd,
+        month_nav, search_input, page_size_dd,
     ]
     _paging_inputs = _filter_inputs + [current_page_state]
     _filter_outputs = [
@@ -588,6 +596,7 @@ with gr.Blocks(**_blocks_kwargs) as demo:
     hinh_thuc_dd.change(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
     chi_tinh_diem_cb.change(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
     deadline_soon_cb.change(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
+    search_input.change(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
     page_size_dd.change(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
     search_btn.click(fn=do_filter_first_page, inputs=_filter_inputs, outputs=_filter_outputs)
     prev_page_btn.click(fn=do_prev_page, inputs=_paging_inputs, outputs=_filter_outputs)
@@ -599,7 +608,7 @@ with gr.Blocks(**_blocks_kwargs) as demo:
         outputs=[
             linh_vuc_dd, cap_dd, hinh_thuc_dd,
             chi_tinh_diem_cb, deadline_soon_cb,
-            month_nav, page_size_dd,
+            month_nav, search_input, page_size_dd,
             cards_output, results_count, page_info_html,
             current_page_state, prev_page_btn, next_page_btn,
         ],
@@ -645,6 +654,25 @@ with gr.Blocks(**_blocks_kwargs) as demo:
 
     add_new_conf_btn.click(
         fn=do_reset_add_form,
+        inputs=[],
+        outputs=[
+            add_ten_hoi_thao, add_ten_tieng_anh,
+            add_don_vi, add_linh_vuc, add_cap, add_hinh_thuc,
+            add_dia_diem, add_ngon_ngu,
+            add_deadline_tom_tat, add_deadline_day_du, add_ngay_to_chuc,
+            add_phi, add_tinh_diem,
+            add_tap_chi, add_khung_diem, add_hoi_dong,
+            add_chi_muc,
+            add_email, add_sdt,
+            add_link_zalo, add_link_facebook, add_website,
+            add_mo_ta,
+            add_cfp_image,
+            add_result,
+        ],
+    )
+
+    add_autofill_btn.click(
+        fn=do_autofill_add_form,
         inputs=[],
         outputs=[
             add_ten_hoi_thao, add_ten_tieng_anh,

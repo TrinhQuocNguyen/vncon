@@ -7,7 +7,7 @@ import html
 import base64
 import mimetypes
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from database import get_all_conferences, get_conference_by_id, add_conference
 
 
@@ -443,13 +443,15 @@ def render_detail_html(conf: dict) -> str:
 # Filter logic
 # ═══════════════════════════════════════════════════════════════
 
-def filter_conferences(data, linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month="Tất cả"):
+def filter_conferences(data, linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month="Tất cả", keyword=""):
     selected_month = 0
     if month and month != "Tất cả":
         try:
             selected_month = int(month.replace("Tháng ", "").strip())
         except ValueError:
             selected_month = 0
+
+    keyword_lower = (keyword or "").strip().lower()
 
     result = []
     for c in data:
@@ -461,6 +463,8 @@ def filter_conferences(data, linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_s
             d = days_until(c["deadline_bai_day_du"])
             if not (0 <= d <= 30): continue
         if selected_month and parse_month(c["ngay_to_chuc"]) != selected_month:
+            continue
+        if keyword_lower and not (keyword_lower in (c["ten_hoi_thao"] or "").lower() or keyword_lower in (c["ten_tieng_anh"] or "").lower()):
             continue
         result.append(c)
     return result
@@ -546,26 +550,26 @@ def _build_list_view(filtered: list, page, page_size):
 # Gradio event handlers
 # ═══════════════════════════════════════════════════════════════
 
-def do_filter(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, page_size, current_page):
+def do_filter(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword, page_size, current_page):
     data = get_all_conferences()
-    filtered = filter_conferences(data, linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month)
+    filtered = filter_conferences(data, linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword)
     return _build_list_view(filtered, current_page, page_size)
 
 
-def do_filter_first_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, page_size):
-    return do_filter(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, page_size, 1)
+def do_filter_first_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword, page_size):
+    return do_filter(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword, page_size, 1)
 
 
-def do_prev_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, page_size, current_page):
+def do_prev_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword, page_size, current_page):
     return do_filter(
-        linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month,
+        linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword,
         page_size, (int(current_page) if current_page else 1) - 1,
     )
 
 
-def do_next_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, page_size, current_page):
+def do_next_page(linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword, page_size, current_page):
     return do_filter(
-        linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month,
+        linh_vuc, cap, hinh_thuc, chi_tinh_diem, deadline_soon, month, keyword,
         page_size, (int(current_page) if current_page else 1) + 1,
     )
 
@@ -575,7 +579,7 @@ def do_reset():
     page_size = "10"
     cards_html, count_html, page_html, page_num, prev_btn, next_btn = _build_list_view(data, 1, page_size)
     return (
-        "Tất cả", "Tất cả", "Tất cả", False, False, "Tất cả", page_size,
+        "Tất cả", "Tất cả", "Tất cả", False, False, "Tất cả", "", page_size,
         cards_html, count_html, page_html, page_num, prev_btn, next_btn,
     )
 
@@ -693,6 +697,42 @@ def do_reset_add_form():
         "",
         None,
         gr.update(value="", visible=False),
+    )
+
+
+def do_autofill_add_form():
+    """Fill add-conference form with sample data for quick manual testing."""
+    now = datetime.now()
+    deadline_tom_tat = (now + timedelta(days=20)).strftime("%d/%m/%Y")
+    deadline_day_du = (now + timedelta(days=35)).strftime("%d/%m/%Y")
+    ngay_to_chuc = (now + timedelta(days=80)).strftime("%d/%m/%Y")
+
+    return (
+        "Hội thảo kiểm thử nhanh về AI trong giáo dục đại học",
+        "Quick Test Conference on AI in Higher Education",
+        "Trường Đại học Hùng Vương TP.HCM",
+        "Công nghệ thông tin",
+        "Cấp quốc gia",
+        "Hybrid",
+        "736 Nguyễn Trãi, Quận 5, TP.HCM",
+        "Song ngữ",
+        deadline_tom_tat,
+        deadline_day_du,
+        ngay_to_chuc,
+        "500.000đ",
+        True,
+        "Proceedings Indexed by Scopus/ISI",
+        "0.5 – 1.0 điểm",
+        "Hội đồng ngành Công nghệ thông tin",
+        ["Scopus", "Google Scholar"],
+        "test-conference@hvu.edu.vn",
+        "0909123456",
+        "https://zalo.me/g/hvcon-test",
+        "https://facebook.com/hvcon.test",
+        "https://hvu.edu.vn/hoi-thao/test-ai-education",
+        "Bản ghi auto fill phục vụ kiểm thử nhanh luồng thêm hội thảo trong hệ thống.",
+        None,
+        gr.update(value="⚡ Đã auto fill dữ liệu mẫu để test nhanh.", visible=True),
     )
 
 
